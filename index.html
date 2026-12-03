@@ -9,7 +9,7 @@
   body { font-family: Arial, sans-serif; margin: 0; background: #f2f3f5; color: #222; }
   :root { --azul:#2E406B; --laranja:#F47435; --laranja2:#F7922E; --cinza:#87888A; }
   header.topo { background: var(--azul); color: #fff; padding: 12px 24px; position: sticky; top: 0; z-index: 10;
-    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: nowrap;
     border-bottom: 4px solid var(--laranja); overflow: hidden; }
   /* listras laranja inspiradas no logo */
   header.topo::before, header.topo::after { content: ''; position: absolute; top: -10px; bottom: -10px; width: 26px;
@@ -17,13 +17,15 @@
   header.topo::before { right: 34px; background: var(--laranja2); }
   header.topo::after { right: -6px; background: var(--laranja); width: 40px; }
   .marca, .acoes { position: relative; z-index: 1; }
-  .marca { display: flex; align-items: center; gap: 18px; min-width: 0; }
+  .marca { display: flex; align-items: center; gap: 18px; min-width: 0; flex: 1; }
+  .logo { flex-shrink: 0; }
   .logo { height: 40px; width: auto; display: block; }
   .logo-print { display: none; }
   .titulo { border-left: 2px solid rgba(255,255,255,.3); padding-left: 18px; }
-  header.topo h1 { font-size: 15px; margin: 0; letter-spacing: .2px; }
+  header.topo h1 { font-size: 14px; margin: 0; letter-spacing: .2px; }
   header.topo small { color: #c9d0e0; display: block; margin-top: 3px; font-size: 12px; }
-  .acoes { display: flex; align-items: center; gap: 10px; margin-right: 90px; }
+  .acoes { display: flex; align-items: center; gap: 10px; margin-right: 90px; flex-shrink: 0; }
+  @media (max-width: 1000px) { header.topo { flex-wrap: wrap; } .acoes { margin-right: 0; } }
   #progressoBox { display: flex; flex-direction: column; gap: 4px; min-width: 150px; }
   #progresso { font-size: 12px; color: #fff; white-space: nowrap; }
   .barra { height: 6px; border-radius: 3px; background: rgba(255,255,255,.25); overflow: hidden; }
@@ -68,15 +70,46 @@
   .rodape { text-align: center; padding: 0 0 40px; }
   .rodape img { height: 30px; opacity: .9; }
 
+  /* ===== VERSÃO PARA IMPRESSÃO / PDF ===== */
+  #impressao { display: none; }
+  @page { size: A4; margin: 12mm 11mm 15mm;
+    @bottom-center { content: "Página " counter(page) " de " counter(pages); font-size: 8pt; color: #87888A; } }
   @media print {
     * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    header.topo .acoes, .st { display: none; }
-    header.topo { position: static; background: #fff; color: var(--azul); }
-    header.topo::before, header.topo::after { display: none; }
-    header.topo small { color: var(--cinza); }
-    .titulo { border-left-color: #ccc; }
-    .logo-tela { display: none; }
-    .logo-print { display: block; }
+    body > *:not(#impressao) { display: none !important; }
+    body { background: #fff; color: #000; }
+    #impressao { display: block; font-size: 9.5pt; line-height: 1.3; }
+    .p-topo { display: flex; align-items: center; gap: 14px; padding-bottom: 8px; border-bottom: 3px solid #F47435; }
+    .p-logo { height: 34px; }
+    .p-tit { border-left: 1.5px solid #cfd4de; padding-left: 14px; }
+    .p-tit h1 { font-size: 11.5pt; margin: 0; color: #2E406B; }
+    .p-tit small { color: #87888A; font-size: 8pt; }
+    .p-grade { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin: 10px 0 8px; border: 1px solid #cfd4de; }
+    .p-campo { padding: 4px 8px; border: 1px solid #e3e6ec; margin: -1px 0 0 -1px; min-height: 34px; }
+    .p-rot { display: block; font-size: 7pt; text-transform: uppercase; letter-spacing: .4px; color: #87888A; }
+    .p-val { display: block; font-weight: bold; font-size: 10pt; word-break: break-word; }
+    .p-resumo { display: flex; gap: 18px; font-size: 9pt; margin-bottom: 6px; }
+    .p-resumo b { font-size: 10.5pt; }
+    .p-sec { break-inside: auto; margin-top: 10px; }
+    .p-sec h2 { margin: 0; padding: 5px 10px; background: #2E406B; color: #fff; font-size: 9.5pt; font-style: italic;
+      border-left: 6px solid #F47435; break-after: avoid; }
+    .p-sec table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    .p-sec th { text-align: left; font-size: 7.5pt; text-transform: uppercase; color: #87888A; padding: 3px 6px; border-bottom: 1px solid #cfd4de; }
+    .p-sec td { padding: 5px 6px; border-bottom: 1px solid #e3e6ec; vertical-align: top; }
+    .p-sec tr { break-inside: avoid; }
+    .p-sec td.n { color: #87888A; text-align: center; }
+    .p-sec td.obs { white-space: pre-wrap; word-break: break-word; }
+    .p-sec td.obs.cheio { background: #fff8c5; }
+    .p-st { display: inline-block; font-weight: bold; padding: 1px 7px; border-radius: 9px; font-size: 8.5pt; }
+    .p-st.ok { background: #c9efd3; color: #1f7a38; }
+    .p-st.nc { background: #cfe3fb; color: #1d5fb8; }
+    .p-st.pe { background: #fde3d3; color: #b3470f; }
+    .p-final { margin-top: 14px; border: 1.5px solid #2E406B; padding: 8px 12px; break-inside: avoid; }
+    .p-final h2 { margin: 0 0 6px; font-size: 10pt; color: #2E406B; font-style: italic; }
+    .p-final .res { font-weight: bold; font-size: 10.5pt; }
+    .p-final .pend { margin-top: 6px; white-space: pre-wrap; }
+    .p-assin { display: flex; gap: 30px; margin-top: 26px; }
+    .p-assin div { flex: 1; border-top: 1px solid #555; padding-top: 3px; font-size: 8pt; color: #555; }
   }
 </style>
 </head>
@@ -111,6 +144,7 @@
     </div>
   </section>
 </main>
+<div id="impressao"></div>
 <footer class="rodape"><img id="logoRodape" alt="Instruval"></footer>
 
 <script>
@@ -282,6 +316,54 @@ document.getElementById('btnNovo').onclick = () => {
   }
 };
 document.getElementById('logoRodape').src = document.querySelector('.logo-print').src;
+function montarImpressao() {
+  const el = document.getElementById('impressao'); el.innerHTML = '';
+  const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
+  const topo = mk('div', 'p-topo');
+  const img = mk('img', 'p-logo'); img.src = document.querySelector('.logo-print').src;
+  const tit = mk('div', 'p-tit');
+  tit.append(mk('h1', '', 'CHECK LIST COMERCIAL | CONFERÊNCIA DO PEDIDO DE VENDA (PV)'), mk('small', '', 'Impresso em ' + new Date().toLocaleString('pt-BR')));
+  topo.append(img, tit); el.appendChild(topo);
+
+  const grade = mk('div', 'p-grade');
+  CAMPOS.forEach(([id, nome]) => {
+    const c = mk('div', 'p-campo');
+    c.append(mk('span', 'p-rot', nome), mk('span', 'p-val', (estado.campos[id] || '').trim() || '—'));
+    grade.appendChild(c);
+  });
+  el.appendChild(grade);
+
+  const vals = Object.values(estado.status);
+  const nOk = vals.filter(v => v === 'ok').length, nNc = vals.filter(v => v === 'nc').length;
+  const resumo = mk('div', 'p-resumo');
+  [['OK', nOk], ['Não consta', nNc], ['Pendentes', total - nOk - nNc]].forEach(([r, n]) => {
+    const d = mk('div'); d.append(mk('b', '', n + ' '), document.createTextNode(r)); resumo.appendChild(d);
+  });
+  el.appendChild(resumo);
+
+  SECOES.forEach(sec => {
+    const bloco = mk('div', 'p-sec'); bloco.appendChild(mk('h2', '', sec.t));
+    const tb = mk('table');
+    const cab = mk('tr'); [['Nº', '6%'], ['Item de conferência', '44%'], ['Status', '12%'], ['Observações', '38%']].forEach(([t, w]) => { const th = mk('th', '', t); th.style.width = w; cab.appendChild(th); });
+    tb.appendChild(mk('thead')).appendChild(cab);
+    const corpo = mk('tbody');
+    sec.itens.forEach(([n, texto]) => {
+      const tr = mk('tr'); const st = estado.status[n]; const ob = (estado.obs[n] || '').trim();
+      const tdN = mk('td', 'n', n), tdT = mk('td', '', texto), tdS = mk('td');
+      tdS.appendChild(mk('span', 'p-st ' + (st === 'ok' ? 'ok' : st === 'nc' ? 'nc' : 'pe'), st === 'ok' ? '✓ OK' : st === 'nc' ? 'N/C' : 'Pendente'));
+      const tdO = mk('td', 'obs' + (ob ? ' cheio' : ''), ob);
+      tr.append(tdN, tdT, tdS, tdO); corpo.appendChild(tr);
+    });
+    tb.appendChild(corpo); bloco.appendChild(tb); el.appendChild(bloco);
+  });
+
+  const fin = mk('div', 'p-final'); fin.appendChild(mk('h2', '', 'RESULTADO FINAL DA CONFERÊNCIA'));
+  fin.appendChild(mk('div', 'res', estado.final === 'aprovado' ? '☑ PV aprovado para liberação' : estado.final === 'pendencias' ? '☑ PV com pendências' : '☐ Resultado final não definido'));
+  if ((estado.pendencias || '').trim()) fin.appendChild(mk('div', 'pend', estado.pendencias.trim()));
+  const ass = mk('div', 'p-assin'); ['Conferido por', 'Data'].forEach(t => ass.appendChild(mk('div', '', t)));
+  fin.appendChild(ass); el.appendChild(fin);
+}
+window.addEventListener('beforeprint', montarImpressao);
 document.getElementById('btnImprimir').onclick = () => window.print();
 </script>
 </body>
