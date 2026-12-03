@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Checklist PV</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: Arial, sans-serif; margin: 0; background: #f2f3f5; color: #222; }
+  header.topo { background: #1f3a5f; color: #fff; padding: 14px 24px; position: sticky; top: 0; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  header.topo h1 { font-size: 17px; margin: 0; }
+  header.topo small { opacity: .8; display: block; margin-top: 3px; }
+  .acoes { display: flex; align-items: center; gap: 10px; }
+  #progresso { font-size: 13px; background: rgba(255,255,255,.15); padding: 6px 12px; border-radius: 14px; white-space: nowrap; }
+  .btn-topo { background: #fff; color: #1f3a5f; border: 0; padding: 7px 14px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+  main { max-width: 1150px; margin: 20px auto 60px; padding: 0 16px; }
+
+  .cabecalho { background: #fff; border-radius: 8px; padding: 16px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+
+  /* BLOCOS DE PREENCHIMENTO */
+  input.bloco, textarea.bloco { width: 100%; border: 1px solid #c9ced6; border-radius: 6px; background: #fff;
+    padding: 8px 10px; font-family: inherit; font-size: 14px; color: #222; outline: none; }
+  input.bloco::placeholder, textarea.bloco::placeholder { color: #b4b9c2; }
+  input.bloco:focus, textarea.bloco:focus { border-color: #1f3a5f; }
+  input.bloco.preenchido, textarea.bloco.preenchido { background: #fff8c5; }
+  textarea.bloco { resize: none; overflow: hidden; min-height: 36px; }
+
+  section { background: #fff; border-radius: 8px; margin-top: 18px; overflow: hidden; }
+  section h2 { margin: 0; padding: 10px 16px; background: #dde4ee; font-size: 14px; color: #1f3a5f; }
+  .linha { display: grid; grid-template-columns: 34px 1fr 62px 62px 1.1fr; gap: 10px; align-items: start;
+    padding: 10px 16px; border-top: 1px solid #eceef2; }
+  .linha .num { color: #7a828f; font-size: 13px; padding-top: 9px; }
+  .linha .texto { font-size: 14px; line-height: 1.35; color: #222; min-height: 36px;
+    background: #f4f5f7; border: 1px solid #d3d8df; border-radius: 16px; padding: 8px 14px; }
+  .linha.ok .texto { background: #c9efd3; border-color: #2e9e4a; }
+  .linha.ok .texto::before { content: '✓'; font-weight: bold; color: #1f7a38; margin-right: 8px; }
+  .linha.nc .texto { background: #cfe3fb; border-color: #2f7de1; }
+
+  .st { border: 1px solid #c9ced6; background: #fff; color: #666; border-radius: 6px; height: 36px; font-weight: bold; cursor: pointer; font-size: 13px; }
+  .st:hover { border-color: #888; }
+  .st.ok.ativo { background: #2e9e4a; border-color: #2e9e4a; color: #fff; }
+  .st.nc.ativo { background: #2f7de1; border-color: #2f7de1; color: #fff; }
+
+  .resultado { padding: 16px; display: grid; gap: 12px; }
+  .opcoes { display: flex; gap: 12px; }
+  .opcoes button { flex: 1; padding: 12px; border: 1px solid #c9ced6; background: #fff; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: bold; }
+  .opcoes button.ativo.aprov { background: #2e9e4a; color: #fff; border-color: #2e9e4a; }
+  .opcoes button.ativo.pend { background: #e0a100; color: #fff; border-color: #e0a100; }
+
+  @media print {
+    header.topo .acoes, .st { display: none; }
+    .linha.ok::after { content: ' OK'; }
+    header.topo { position: static; }
+  }
+</style>
+</head>
+<body>
+<header class="topo">
+  <div>
+    <h1>CHECK LIST COMERCIAL | CONFERÊNCIA DO PEDIDO DE VENDA (PV)</h1>
+    <small>Garantir que os PV estejam completos e corretos antes do faturamento, evitando retrabalhos e divergências</small>
+  </div>
+  <div class="acoes">
+    <span id="progresso"></span>
+    <button class="btn-topo" id="btnImprimir">Imprimir / PDF</button>
+    <button class="btn-topo" id="btnNovo">Novo PV</button>
+  </div>
+</header>
+
+<main>
+  <div class="cabecalho" id="cabecalho"></div>
+  <div id="secoes"></div>
+  <section>
+    <h2>RESULTADO FINAL DA CONFERÊNCIA</h2>
+    <div class="resultado">
+      <div class="opcoes">
+        <button class="aprov" id="btnAprov">☐ PV aprovado para liberação</button>
+        <button class="pend" id="btnPend">☐ PV com pendências</button>
+      </div>
+      <textarea class="bloco" id="pendencias" placeholder="Pendências / responsáveis / prazo para regularização"></textarea>
+    </div>
+  </section>
+</main>
+
+<script>
+// ---------- DADOS DO CHECKLIST ----------
+const CAMPOS = [
+  ['pv','PV Nº'], ['cliente','Cliente / Razão social'], ['data','Data'],
+  ['emissor','Emissor'], ['vendedor','Vendedor / Líder'], ['cotacao','Cotação'],
+  ['cnpjInstruval','CNPJ Instruval'], ['cnpjFat','CNPJ faturamento'], ['cnpjEntrega','CNPJ entrega'],
+  ['ptax','PTAX do dia'], ['dolarEuro','Dólar/Euro para custo'], ['contato','Contato do cliente']
+];
+
+// [número, item de conferência, dica de observação]
+const SECOES = [
+ { t:'01 | DOCUMENTAÇÃO', itens:[
+  [1,'Pedido do cliente anexado e correspondente ao PV?',''],
+  [2,'Solicitação de cotação anexada, quando aplicável?',''],
+  [3,'Proposta consolidada / revisão correta anexada?',''],
+  [4,'PRV / pré-cálculo anexado, quando aplicável?',''],
+  [5,'E-mail de aceite do cliente anexado?',''],
+  [6,'Cotação / pasta do fornecedor indicada na lista anexado, quando aplicável?',''],
+  [7,'Certificado de Conformidade anexado e conforme o pedido, quando aplicável?','Códigos/referências e unidade de medida devem refletir o pedido do cliente.'],
+  [8,'Documentação complementar obrigatória identificada/anexada?','Data Book padrão ou personalizado, PVtech, desenhos, etiquetas, KOM, OS ou outros documentos aplicáveis.'],
+  [9,'E-mail XML do cliente conferido?','']]},
+ { t:'02 | CADASTRO E IDENTIFICAÇÃO', itens:[
+  [10,'CNPJ da Instruval correto?',''],
+  [11,'CNPJ de faturamento correto?',''],
+  [12,'CNPJ e endereço de entrega corretos?','Conferir separadamente do endereço de faturamento.'],
+  [13,'Razão social e inscrição estadual corretas?',''],
+  [14,'Dados cadastrais e contato do cliente conferidos?',''],
+  [15,'Campos obrigatórios do Protheus preenchidos completamente?',''],
+  [16,'Número do pedido de compra do cliente preenchido no campo correto?','']]},
+ { t:'03 | CONDIÇÕES COMERCIAIS E PAGAMENTO', itens:[
+  [17,'Tipo de venda identificado corretamente?','Venda comum, beneficiamento ou serviço.'],
+  [18,'Vendedor, líder e nível comercial conferidos?',''],
+  [19,'Comissão conferida e exceções validadas?','Registrar aprovação/justificativa de comissão excepcional.'],
+  [20,'Condição de pagamento correta?',''],
+  [21,'Forma de pagamento correta?',''],
+  [22,'Pagamento especial identificado e validado, quando houver?',''],
+  [25,'Divergência de condição comercial validada na mensagem padrão, se houver?',''],
+  [26,'Desconto especial e demais ajustes conferidos/aprovados?',''],
+  [27,'Multa contratual identificada e detalhada, quando houver?',''],
+  [28,'Restrição de faturamento ou entrega identificada e validada, quando houver?','']]},
+ { t:'04 | FRETE, FATURAMENTO E ENTREGA', itens:[
+  [29,'Transportadora conferida?',''],
+  [30,'Tipo de frete identificado corretamente?','FOB, CIF, SEDEX, remetente ou outra condição acordada.'],
+  [31,'Valor de frete conferido e compatível com o valor disponível?','Inclui valor disponível para frete CIF/SEDEX, quando aplicável.'],
+  [32,'Frete deve ser destacado na NF? Informação conferida?',''],
+  [33,'Entrega parcial ou completa identificada corretamente?','Entrega parcial deve ter aprovação do cliente por e-mail, quando aplicável.'],
+  [34,'Previsão de faturamento/entrega e eventuais restrições conferidas?','']]},
+ { t:'05 | ITENS, QUANTIDADES E VALORES', itens:[
+  [35,'Código do item e part number correspondem ao pedido do cliente?',''],
+  [36,'Quantidade de cada item está correta?',''],
+  [37,'Unidade de medida corresponde ao pedido do cliente?',''],
+  [38,'Origem do custo identificada?','Ex.: cotação do fornecedor ou lista de preços.'],
+  [39,'Preço unitário conferido com a proposta/pedido?',''],
+  [40,'Valor total do PV conferido?',''],
+  [41,'Desconto, ajustes e revisão da proposta refletidos corretamente no PV?',''],
+  [42,'PTAX do dia conferida, quando aplicável?','Conferir também Dólar/Euro utilizado para custo, quando aplicável.']]},
+ { t:'06 | CONFERÊNCIA FISCAL', itens:[
+  [43,'NCM conferido?',''],
+  [44,'TES conferida?',''],
+  [45,'ICMS conferido conforme operação e destino?',''],
+  [46,'IPI conferido conforme operação e filial?',''],
+  [47,'Tributos e valores fiscais do PV conferidos individualmente?','Não agrupar ICMS e IPI na mesma verificação.'],
+  [48,'Moeda Forte indicada, quando aplicável?','']]},
+ { t:'07 | ESTOQUE, PRAZOS E PROCESSOS ESPECIAIS', itens:[
+  [49,'Necessidade de intercompany identificada e tratada?',''],
+  [50,'Disponibilidade de estoque conferida?','Para itens em estoque, considerar a regra operacional de até 3 dias, quando aplicável.'],
+  [51,'Prazo de fabricação conferido, quando aplicável?',''],
+  [52,'Prazo de importação conferido, quando aplicável?',''],
+  [53,'Beneficiamento identificado e detalhado, quando aplicável?','Migração, transformação ou montagem; registrar OP nº quando aplicável.'],
+  [54,'Inspeção necessária? Se sim, tipo/requisitos registrados?',''],
+  [55,'Tipo de embalagem conferido?','Padrão ou especial; detalhar quando especial.'],
+  [56,'Garantia conferida?','12/18 meses ou outra condição; detalhar exceções.']]},
+ { t:'08 | CONFERÊNCIA FINAL E LIBERAÇÃO', itens:[
+  [57,'Todos os itens e documentos aplicáveis foram conferidos?',''],
+  [58,'Observações e pendências registradas e encaminhadas aos responsáveis?',''],
+  [59,'Conferência final realizada com base no e-mail de aceite do cliente?',''],
+  [60,'PV está sem pendências comerciais, cadastrais, fiscais e documentais?','']]}
+];
+
+// ---------- ESTADO (salvo automaticamente) ----------
+const CHAVE = 'checklistPV_v1';
+let estado = carregar();
+function vazio() { return { campos:{}, status:{}, obs:{}, final:'', pendencias:'' }; }
+function carregar() {
+  try { return Object.assign(vazio(), JSON.parse(localStorage.getItem(CHAVE))); }
+  catch (e) { return vazio(); }
+}
+function salvar() { try { localStorage.setItem(CHAVE, JSON.stringify(estado)); } catch (e) {} atualizarProgresso(); }
+
+// ---------- AJUDANTES ----------
+function marcarPreenchido(el) { el.classList.toggle('preenchido', el.value.trim() !== ''); }
+function autoAltura(el) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; }
+function criarInput(tag, placeholder, valor, aoMudar) {
+  const el = document.createElement(tag);
+  el.className = 'bloco';
+  el.placeholder = placeholder;
+  el.value = valor || '';
+  if (tag === 'textarea') el.rows = 1;
+  el.addEventListener('input', () => { marcarPreenchido(el); if (tag === 'textarea') autoAltura(el); aoMudar(el.value); salvar(); });
+  marcarPreenchido(el);
+  return el;
+}
+
+// ---------- CONSTRUÇÃO DA TELA ----------
+const cab = document.getElementById('cabecalho');
+CAMPOS.forEach(([id, nome]) => {
+  cab.appendChild(criarInput('input', nome, estado.campos[id], v => estado.campos[id] = v));
+});
+
+const secoesEl = document.getElementById('secoes');
+SECOES.forEach(sec => {
+  const s = document.createElement('section');
+  s.innerHTML = '<h2>' + sec.t + '</h2>';
+  sec.itens.forEach(([n, texto, dica]) => {
+    const linha = document.createElement('div');
+    linha.className = 'linha';
+    linha.innerHTML = '<div class="num">' + n + '</div><div class="texto">' + texto + '</div>';
+    const bOk = document.createElement('button'); bOk.className = 'st ok'; bOk.textContent = 'OK';
+    const bNc = document.createElement('button'); bNc.className = 'st nc'; bNc.textContent = 'N/C'; bNc.title = 'Não consta';
+    function pintar() {
+      const st = estado.status[n];
+      bOk.classList.toggle('ativo', st === 'ok');
+      bNc.classList.toggle('ativo', st === 'nc');
+      linha.classList.toggle('ok', st === 'ok');
+      linha.classList.toggle('nc', st === 'nc');
+    }
+    bOk.onclick = () => { estado.status[n] = estado.status[n] === 'ok' ? '' : 'ok'; pintar(); salvar(); };
+    bNc.onclick = () => { estado.status[n] = estado.status[n] === 'nc' ? '' : 'nc'; pintar(); salvar(); };
+    const obs = criarInput('textarea', dica || 'Observações / detalhes', estado.obs[n], v => estado.obs[n] = v);
+    linha.append(bOk, bNc, obs);
+    s.appendChild(linha);
+    pintar();
+    setTimeout(() => autoAltura(obs), 0);
+  });
+  secoesEl.appendChild(s);
+});
+
+// ---------- RESULTADO FINAL ----------
+const bA = document.getElementById('btnAprov'), bP = document.getElementById('btnPend');
+function pintarFinal() {
+  bA.classList.toggle('ativo', estado.final === 'aprovado');
+  bP.classList.toggle('ativo', estado.final === 'pendencias');
+  bA.textContent = (estado.final === 'aprovado' ? '☑' : '☐') + ' PV aprovado para liberação';
+  bP.textContent = (estado.final === 'pendencias' ? '☑' : '☐') + ' PV com pendências';
+}
+bA.onclick = () => { estado.final = estado.final === 'aprovado' ? '' : 'aprovado'; pintarFinal(); salvar(); };
+bP.onclick = () => { estado.final = estado.final === 'pendencias' ? '' : 'pendencias'; pintarFinal(); salvar(); };
+const pend = document.getElementById('pendencias');
+pend.value = estado.pendencias; marcarPreenchido(pend);
+pend.rows = 3;
+pend.addEventListener('input', () => { marcarPreenchido(pend); estado.pendencias = pend.value; salvar(); });
+pintarFinal();
+
+// ---------- PROGRESSO E BOTÕES ----------
+const total = SECOES.reduce((a, s) => a + s.itens.length, 0);
+function atualizarProgresso() {
+  const feitos = Object.values(estado.status).filter(v => v === 'ok' || v === 'nc').length;
+  document.getElementById('progresso').textContent = feitos + ' de ' + total + ' itens conferidos';
+}
+atualizarProgresso();
+
+document.getElementById('btnNovo').onclick = () => {
+  if (confirm('Limpar tudo e começar um novo PV? Os dados atuais serão apagados.')) {
+    localStorage.removeItem(CHAVE);
+    location.reload();
+  }
+};
+document.getElementById('btnImprimir').onclick = () => window.print();
+</script>
+</body>
+</html>
